@@ -5,8 +5,10 @@ import { IconeBrilho, IconeCalendario, IconeCoracao, IconeMensagem } from '../co
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCarregar } from '../hooks/useCarregar.js';
 import { useCelular } from '../hooks/useCelular.js';
+import { usePreferencias } from '../hooks/usePreferencias.js';
 import { API } from '../services/api.js';
 import { listaEmTexto, porcentagem } from '../utils/formatar.js';
+import { sinergiaExibida } from '../utils/sinergia.js';
 
 // Comemoração do match. A pessoa vem do estado da navegação ou é descoberta pela lista de conexões.
 export default function Match() {
@@ -14,6 +16,7 @@ export default function Match() {
   const { state } = useLocation();
   const { perfil } = useAuth();
   const celular = useCelular();
+  const [preferencias] = usePreferencias();
 
   const { dados, erro, carregando, recarregar } = useCarregar(async () => {
     let pessoaId = state?.pessoaId;
@@ -45,6 +48,11 @@ export default function Match() {
 
   const { pessoa, quebraGelo } = dados;
   const comuns = pessoa.shared_interests.slice(0, 3);
+  // Mesma conta da Descoberta, do perfil, de Matches e do chat (equilíbrio escolhido pela pessoa): o percentual não muda entre telas.
+  const sinergia = sinergiaExibida(
+    { tecnica: pessoa.affinity.technical, pessoal: pessoa.affinity.personal, cidade: pessoa.city, scoreDaApi: pessoa.affinity.score },
+    preferencias,
+  );
 
   // Celular: tela cheia laranja, como no layout mobile.
   if (celular) {
@@ -104,7 +112,7 @@ export default function Match() {
         <h1>É um Match Bilateral!</h1>
         <p>
           Você e <strong>{pessoa.name}</strong> demonstraram interesse mútuo. Afinidade de{' '}
-          <strong className="destaque">{porcentagem(pessoa.affinity.score)}</strong>.
+          <strong className="destaque">{porcentagem(sinergia)}</strong>.
         </p>
         {comuns.length > 0 && (
           <div className="chips chips--centro">
